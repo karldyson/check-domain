@@ -348,9 +348,10 @@ def ip_family(ip: str) -> int:
     return 6 if ":" in ip else 4
 
 
-#: Named special-purpose ranges, for readable reasons. Anything else Python's
-#: ipaddress doesn't consider globally reachable (it follows the IANA
-#: special-purpose registries) gets a generic reason.
+#: Named special-purpose ranges, for readable reasons. These are never public,
+#: whatever ipaddress says. Anything else Python's ipaddress doesn't consider
+#: globally reachable (it follows the IANA special-purpose registries) gets a
+#: generic reason.
 SPECIAL_RANGES = [
     (ipaddress.ip_network(net), reason)
     for net, reason in (
@@ -378,6 +379,29 @@ SPECIAL_RANGES = [
     )
 ]
 
+#: Blocks inside special-purpose ranges that the IANA registries mark globally
+#: reachable. Listed here because ipaddress.is_global only learnt some of them
+#: in later patch releases (3.11.10, 3.12.4), so older Pythons would wrongly
+#: skip, for example, the AS112 servers.
+GLOBAL_SPECIAL_RANGES = [
+    ipaddress.ip_network(net)
+    for net in (
+        "192.0.0.9/32",  # Port Control Protocol anycast (RFC 7723)
+        "192.0.0.10/32",  # TURN anycast (RFC 8155)
+        "192.31.196.0/24",  # AS112-v4 (RFC 7535)
+        "192.52.193.0/24",  # AMT (RFC 7450)
+        "192.175.48.0/24",  # AS112 direct delegation (RFC 7534)
+        "2001:1::1/128",  # Port Control Protocol anycast (RFC 7723)
+        "2001:1::2/128",  # TURN anycast (RFC 8155)
+        "2001:1::3/128",  # DNS-SD service registration anycast (RFC 9665)
+        "2001:3::/32",  # AMT (RFC 7450)
+        "2001:4:112::/48",  # AS112-v6 (RFC 7535)
+        "2001:20::/28",  # ORCHIDv2 (RFC 7343)
+        "2001:30::/28",  # Drone Remote ID (RFC 9374)
+        "2620:4f:8000::/48",  # AS112 direct delegation (RFC 7534)
+    )
+]
+
 
 class AddressPolicy:
     """Which addresses may be queried.
@@ -393,12 +417,17 @@ class AddressPolicy:
     @staticmethod
     def special(ip: str) -> str | None:
         """Why an address isn't publicly routable, or None if it is."""
+        # The tables come first, so the answer doesn't depend on which Python
+        # patch release's view of the IANA registries is installed.
         address = ipaddress.ip_address(ip)
-        if address.is_global:
-            return None
         for network, reason in SPECIAL_RANGES:
             if address.version == network.version and address in network:
                 return reason
+        for network in GLOBAL_SPECIAL_RANGES:
+            if address.version == network.version and address in network:
+                return None
+        if address.is_global:
+            return None
         return "special-purpose"
 
     def is_allowed(self, ip: str) -> bool:

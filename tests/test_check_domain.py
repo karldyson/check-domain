@@ -2148,9 +2148,21 @@ def test_special_addresses_are_named(ip, reason):
     assert cd.AddressPolicy.special(ip) == reason
 
 
-@pytest.mark.parametrize("ip", ["198.41.0.4", "2001:503:ba3e::2:30", "2001:4:112::1", "192.31.196.1"])
+@pytest.mark.parametrize(
+    "ip",
+    [
+        "198.41.0.4",
+        "2001:503:ba3e::2:30",
+        "2001:4:112::1",
+        "192.31.196.1",
+        "192.175.48.6",
+        "2620:4f:8000::6",
+        "2001:3::1",
+    ],
+)
 def test_public_addresses_are_not_special(ip):
-    # AS112 (2001:4:112::/48, 192.31.196.0/24) is special-purpose but globally reachable.
+    # AS112 and AMT blocks are special-purpose but globally reachable, whichever
+    # Python patch release is running.
     assert cd.AddressPolicy.special(ip) is None
 
 
