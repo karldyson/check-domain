@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that a domain is correctly delegated, served and signed.
 
 This is not a resolver. A resolver stops at the first answer that works; this
@@ -28,10 +27,17 @@ import shutil
 import socket
 import sys
 import time
+import warnings
 from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Callable, Iterable, Iterator, Protocol
+
+from check_domain import __version__
+
+# dnspython loads its DSA support on import, which newer cryptography releases
+# warn about on every run. The tool only reports DSA keys; it never makes them.
+warnings.filterwarnings("ignore", message="DSA is deprecated")
 
 try:
     import dns._features
@@ -54,10 +60,9 @@ try:
     from dns.dnssecalgs import get_algorithm_cls
 except ImportError as exc:
     print(
-        f"check_domain.py needs dnspython with DNSSEC support ({exc}).\n"
-        "Install it in a virtual environment:\n"
-        "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt\n"
-        "then run: .venv/bin/python check_domain.py <domain>",
+        f"check-domain needs dnspython with DNSSEC support ({exc}).\n"
+        "Reinstall it so its dependencies come too, e.g.:\n"
+        "  pipx install --force check-domain",
         file=sys.stderr,
     )
     sys.exit(3)
@@ -3848,11 +3853,12 @@ def render(report: Report, verbose: bool = False, out=None, colour: bool = False
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="check_domain.py",
+        prog="check-domain",
         description="Check that a domain is correctly delegated, served and signed.",
         epilog="Exit code: 0 no issues, 1 warnings only, 2 failures, 3 usage or runtime error.",
     )
     parser.add_argument("domain")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--ds", action="append", default=[], metavar="TEXT", help="candidate DS record(s) to add to the zone's live DS set (the owner names the zone; bare rdata means the domain)")
     parser.add_argument("--ds-file", action="append", default=[], metavar="FILE", help="file of candidate DS records to add ('-' = stdin)")
     parser.add_argument("--ds-replace", action="append", default=[], metavar="TEXT", help="candidate DS record(s) to replace the zone's live DS set with")
@@ -4008,7 +4014,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return asyncio.run(run(args))
     except CheckError as exc:
-        print(f"check_domain.py: {exc}", file=sys.stderr)
+        print(f"check-domain: {exc}", file=sys.stderr)
         return 3
     except KeyboardInterrupt:
         return 3

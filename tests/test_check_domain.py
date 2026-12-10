@@ -12,8 +12,6 @@ import base64
 import copy
 import io
 import re
-import sys
-from pathlib import Path
 
 import dns.dnssec
 import dns.exception
@@ -28,8 +26,7 @@ import dns.rrset
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import check_domain as cd  # noqa: E402
+from check_domain import cli as cd
 
 NOW = 1_800_000_000
 DAY = 86400
