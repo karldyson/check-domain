@@ -11,8 +11,10 @@ optional `--root-resolver` lookup, which is used just to locate the root servers
 
 ## Installing
 
-It needs Python 3.11 or later. Install it as a command with [pipx](https://pipx.pypa.io/) or
-[uv](https://docs.astral.sh/uv/):
+It's tested on Python 3.12 and later. It installs on 3.11, the oldest version dnspython supports,
+and will probably work there, but that's at your own risk.
+
+Install it as a command with [pipx](https://pipx.pypa.io/) or [uv](https://docs.astral.sh/uv/):
 
     pipx install check-domain
     # or
